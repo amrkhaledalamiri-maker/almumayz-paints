@@ -1,331 +1,104 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>المميز للدهانات - عدن</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المميز للدهانات - عدن</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .product-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .product-category {
+      display: inline-block;
+      width: fit-content;
+      background-color: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .product-title {
+      font-size: 18px;
+      color: #0f172a;
+      font-weight: bold;
+    }
+    .product-price {
+      font-size: 16px;
+      font-weight: bold;
+      color: #15803d;
+    }
+    .product-specs {
+      font-size: 14px;
+      color: #475569;
+      white-space: pre-line;
+    }
+    .empty-msg {
+      text-align: center;
+      color: #64748b;
+      padding: 24px;
+      grid-column: 1 / -1;
+    }
+    .copy-json-btn {
+      background-color: #f59e0b;
+      color: #0f172a;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">
+        <h1>المميز للدهانات</h1>
+        <span>عدن - كافة أنواع الدهانات ومستلزماتها</span>
+      </div>
+      <div class="nav-actions">
+        <a href="tel:000000000" class="btn-call">اتصال</a>
+        <a href="https://wa.me/967000000000" target="_blank" rel="noopener" class="btn-wa-top">واتساب</a>
+      </div>
+    </div>
+  </header>
 
-    <!-- الشريط العلوي -->
-    <header class="navbar">
-        <div class="container nav-content">
-            <div class="brand">
-                <h1>🎨 المميز للدهانات</h1>
-                <span>عدن - أجود أنواع الطلاء والديكورات</span>
+  <section class="hero">
+    <div class="container">
+      <h2>كتالوج المنتجات والدهانات</h2>
+      <p>تصفح الأصناف المتوفرة لدينا واختر ما يناسب مشروعك</p>
+      <div class="hero-controls">
+        <button type="button" id="toggleAddBtn" class="add-toggle-btn">+ إضافة / تجهيز صنف</button>
+      </div>
+
+      <div id="addPanel" class="add-panel hidden">
+        <form id="productForm" class="form-card">
+          <h3>تجهيز بيانات صنف جديد (لنسخه إلى products.json)</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="prodName">اسم الصنف</label>
+              <input type="text" id="prodName" required placeholder="مثال: تينار حار" />
             </div>
-            <div class="nav-actions">
-                <a href="tel:+967780587679" class="btn-call">📞 اتصل: 780587679</a>
-                <a href="https://wa.me/967780587679" target="_blank" class="btn-wa-top">💬 واتساب</a>
+            <div class="form-group">
+              <label for="prodCategory">التصنيف</label>
+              <input type="text" id="prodCategory" required placeholder="مثال: مخففات طلاء" />
             </div>
-        </div>
-    </header>
-
-    <!-- القسم الترحيبي -->
-    <section class="hero">
-        <div class="container">
-            <h2>تشكيلة واسعة من الدهانات الداخلية والخارجية والعوازل</h2>
-            <p>نوفر لك أفضل الماركات العالمية والمحلية بألوان دقيقة تدوم طويلاً • الأسعار بالريال السعودي (ر.س)</p>
-
-            <div class="hero-controls">
-                <button class="add-toggle-btn" onclick="openAddForm()">🔐 إضافة صنف جديد</button>
-                <button id="logout-admin-btn" class="cancel-btn hidden" onclick="logoutAdmin()">خروج من الإدارة</button>
+            <div class="form-group">
+              <label for="prodPrice">السعر</label>
+              <input type="text" id="prodPrice" required placeholder="مثال: 120" />
             </div>
-        </div>
-    </section>
-
-    <!-- نموذج إضافة / تعديل صنف -->
-    <section id="add-product-panel" class="container add-panel hidden">
-        <div class="form-card">
-            <h3 id="form-title">➕ إضافة صنف جديد إلى المعرض</h3>
-            <form id="product-form" onsubmit="saveProductForm(event)">
-                <input type="hidden" id="edit-product-id" value="">
-
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>اسم الصنف *</label>
-                        <input type="text" id="p-name" placeholder="مثال: جالون تنر حار إيطالي جوراند 17 لتر" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label>التصنيف *</label>
-                        <select id="p-category">
-                            <option value="داخلي">داخلي</option>
-                            <option value="خارجي">خارجي</option>
-                            <option value="زيتي / أخشاب وحديد">زيتي / أخشاب وحديد</option>
-                            <option value="تأسيس وعوازل">تأسيس وعوازل</option>
-                            <option value="أدوات سمكرة">أدوات سمكرة</option>
-                            <option value="مخففات طلاء">مخففات طلاء</option>
-                            <option value="دهانات تيناري">دهانات تيناري</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label>السعر بالريال السعودي (ر.س) *</label>
-                        <input type="text" id="p-price" placeholder="مثال: 85" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label id="p-image-label">صورة المنتج</label>
-                        <input type="file" id="p-image" accept="image/*">
-                    </div>
-
-                    <div class="form-group full-width">
-                        <label>المواصفات والتفاصيل *</label>
-                        <textarea id="p-specs" rows="3" placeholder="اكتب مواصفات الدهان: السعة، التغطية، مقاومة الرطوبة، الشركة المصنعة..." required></textarea>
-                    </div>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" id="submit-btn" class="save-btn">حفظ ونشر الصنف</button>
-                    <button type="button" class="cancel-btn" onclick="closeFormPanel()">إلغاء</button>
-                </div>
-            </form>
-        </div>
-    </section>
-
-    <!-- قسم عرض المنتجات -->
-    <main class="container products-section">
-        <div class="section-header">
-            <h3 class="section-title">منتجاتنا المتوفرة</h3>
-        </div>
-
-        <div id="products-grid" class="products-grid"></div>
-    </main>
-
-    <!-- تذييل الصفحة -->
-    <footer class="footer">
-        <div class="container">
-            <h4>المميز للدهانات - عدن</h4>
-            <p>للطلب والاستفسار أو تجهيز الكميات للمشاريع والمنازل:</p>
-            <p class="contact-line">📞 هاتف / واتساب: <a href="tel:+967780587679">780587679</a></p>
-            <p class="copyright">جميع الحقوق محفوظة © المميز للدهانات</p>
-        </div>
-    </footer>
-
-    <script>
-        const ADMIN_PIN = "2026";
-        let isAdmin = sessionStorage.getItem("almumayaz_is_admin") === "true";
-
-        const defaultProducts = [
-            {
-                id: 1,
-                name: "دهان بلاستيك مطفي فائق الجودة (18 لتر)",
-                category: "داخلي",
-                price: "85",
-                specs: "تغطية عالية وسهولة في التنظيف، مناسب للجدران الداخلية والأسقف، سريع الجفاف.",
-                image: ""
-            },
-            {
-                id: 2,
-                name: "دهان خارجي مقاوم للشمس والرطوبة (18 لتر)",
-                category: "خارجي",
-                price: "120",
-                specs: "مصمم خصيصاً لتحمل حرارة الشمس العالية ورطوبة الجو الساحلي في عدن دون تقشر.",
-                image: ""
-            },
-            {
-                id: 3,
-                name: "طلاء زيتي لامع مقاوم للصدأ (جالون)",
-                category: "زيتي / أخشاب وحديد",
-                price: "35",
-                specs: "لمعان قوي وحماية ممتازة للأبواب الخشبية والهياكل الحديدية والأسطح المعدنية.",
-                image: ""
-            }
-        ];
-
-        let products = JSON.parse(localStorage.getItem('almumayaz_products_sar')) || defaultProducts;
-
-        function ensureAdminAccess() {
-            if (isAdmin) return true;
-
-            const enteredPin = prompt("أدخل رمز الإدارة لإضافة أو تعديل الأصناف:");
-            if (enteredPin === null) return false;
-
-            if (enteredPin.trim() !== ADMIN_PIN) {
-                alert("رمز الإدارة غير صحيح!");
-                return false;
-            }
-
-            isAdmin = true;
-            sessionStorage.setItem("almumayaz_is_admin", "true");
-            updateAdminUI();
-            return true;
-        }
-
-        function updateAdminUI() {
-            const logoutBtn = document.getElementById('logout-admin-btn');
-            if (isAdmin) {
-                logoutBtn.classList.remove('hidden');
-            } else {
-                logoutBtn.classList.add('hidden');
-                document.getElementById('add-product-panel').classList.add('hidden');
-            }
-            renderProducts();
-        }
-
-        function openAddForm() {
-            if (!ensureAdminAccess()) return;
-
-            document.getElementById('product-form').reset();
-            document.getElementById('edit-product-id').value = "";
-            document.getElementById('form-title').textContent = "➕ إضافة صنف جديد إلى المعرض";
-            document.getElementById('submit-btn').textContent = "حفظ ونشر الصنف";
-            document.getElementById('p-image-label').textContent = "صورة المنتج";
-            document.getElementById('add-product-panel').classList.remove('hidden');
-        }
-
-        function startEditProduct(id) {
-            if (!ensureAdminAccess()) return;
-
-            const product = products.find(p => p.id === id);
-            if (!product) return;
-
-            document.getElementById('edit-product-id').value = product.id;
-            document.getElementById('p-name').value = product.name;
-            document.getElementById('p-category').value = product.category;
-            document.getElementById('p-price').value = product.price;
-            document.getElementById('p-specs').value = product.specs;
-            document.getElementById('p-image').value = "";
-
-            document.getElementById('form-title').textContent = "✏️ تعديل بيانات الصنف";
-            document.getElementById('submit-btn').textContent = "حفظ التعديلات";
-            document.getElementById('p-image-label').textContent = "تغيير صورة المنتج (اتركه فارغاً للإبقاء على الصورة الحالية)";
-
-            const panel = document.getElementById('add-product-panel');
-            panel.classList.remove('hidden');
-            panel.scrollIntoView({ behavior: "smooth" });
-        }
-
-        function closeFormPanel() {
-            document.getElementById('product-form').reset();
-            document.getElementById('edit-product-id').value = "";
-            document.getElementById('add-product-panel').classList.add('hidden');
-        }
-
-        function logoutAdmin() {
-            isAdmin = false;
-            sessionStorage.removeItem("almumayaz_is_admin");
-            updateAdminUI();
-        }
-
-        function saveProductForm(event) {
-            event.preventDefault();
-            if (!ensureAdminAccess()) return;
-
-            const editIdRaw = document.getElementById('edit-product-id').value;
-            const name = document.getElementById('p-name').value.trim();
-            const category = document.getElementById('p-category').value;
-            const price = document.getElementById('p-price').value.trim();
-            const specs = document.getElementById('p-specs').value.trim();
-            const imageInput = document.getElementById('p-image');
-
-            const existingProduct = editIdRaw
-                ? products.find(p => p.id === Number(editIdRaw))
-                : null;
-
-            const commitChanges = (finalImage) => {
-                if (existingProduct) {
-                    existingProduct.name = name;
-                    existingProduct.category = category;
-                    existingProduct.price = price;
-                    existingProduct.specs = specs;
-                    existingProduct.image = finalImage;
-                } else {
-                    products.unshift({
-                        id: Date.now(),
-                        name,
-                        category,
-                        price,
-                        specs,
-                        image: finalImage
-                    });
-                }
-
-                localStorage.setItem('almumayaz_products_sar', JSON.stringify(products));
-                renderProducts();
-                closeFormPanel();
-            };
-
-            if (imageInput.files && imageInput.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    commitChanges(e.target.result);
-                };
-                reader.readAsDataURL(imageInput.files[0]);
-            } else {
-                commitChanges(existingProduct ? existingProduct.image : "");
-            }
-        }
-
-        function deleteProduct(id) {
-            if (!ensureAdminAccess()) return;
-
-            if (confirm("هل تريد حذف هذا الصنف؟")) {
-                products = products.filter(p => p.id !== id);
-                localStorage.setItem('almumayaz_products_sar', JSON.stringify(products));
-                renderProducts();
-            }
-        }
-
-        function getCategoryClass(cat) {
-            if (cat === 'خارجي') return 'badge-ext';
-            if (cat === 'زيتي / أخشاب وحديد') return 'badge-oil';
-            if (cat === 'تأسيس وعوازل') return 'badge-prep';
-            if (cat === 'أدوات سمكرة') return 'badge-bodywork';
-            if (cat === 'مخففات طلاء') return 'badge-thinner';
-            if (cat === 'دهانات تيناري') return 'badge-tenari';
-            return '';
-        }
-
-        function renderProducts() {
-            const grid = document.getElementById('products-grid');
-            grid.innerHTML = '';
-
-            products.forEach(product => {
-                const displayPrice = `${product.price} ر.س`;
-
-                const waText = encodeURIComponent(
-                    `السلام عليكم محل المميز للدهانات، أريد الاستفسار عن:\nالصنف: ${product.name}\nالسعر: ${displayPrice}`
-                );
-
-                const imgHtml = product.image
-                    ? `<img src="${product.image}" alt="${product.name}" class="product-img">`
-                    : `<div class="img-placeholder">🎨 صورة الصنف</div>`;
-
-                const adminActionsHtml = isAdmin
-                    ? `
-                        <div class="admin-card-actions">
-                            <button type="button" class="delete-btn" onclick="startEditProduct(${product.id})" title="تعديل الصنف">✏️</button>
-                            <button type="button" class="delete-btn" onclick="deleteProduct(${product.id})" title="حذف الصنف">🗑️</button>
-                        </div>
-                      `
-                    : ``;
-
-                const card = document.createElement('div');
-                card.className = 'product-card';
-                card.innerHTML = `
-                    ${imgHtml}
-                    <div class="product-body">
-                        <div class="card-top-row">
-                            <span class="badge ${getCategoryClass(product.category)}">${product.category}</span>
-                            ${adminActionsHtml}
-                        </div>
-                        <h4>${product.name}</h4>
-                        <p class="specs-text">${product.specs}</p>
-                        <div class="price-box">
-                            <span class="price">${displayPrice}</span>
-                        </div>
-                        <a href="https://wa.me/967780587679?text=${waText}" target="_blank" class="order-btn">اطلب عبر واتساب</a>
-                    </div>
-                `;
-                grid.appendChild(card);
-            });
-        }
-
-        updateAdminUI();
-    </script>
-
-</body>
-</html>
+            <div class="form-group">
+              <label for="prodImage">اسم ملف الصورة في المستودع</label>
+              <input type="text" id="prodImage" placeholder="مثال: thinner-hot.jpg" />
+            </div>
+            <div class="form-group full-width">
+              <label for="prodSpecs">المواصفات</label>
+              <textarea id="prodSpecs" rows="3" placeholder="اكتب مواصفات الصنف نصياً..."></textarea>
+            </div>
