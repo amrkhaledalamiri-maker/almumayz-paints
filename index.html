@@ -67,8 +67,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label id="p-image-label">صورة المنتج</label>
-                        <input type="file" id="p-image" accept="image/*">
+                        <label id="p-images-label">صورة المنتج</label>
+                        <input type="file" id="p-images" accept="images/*">
                     </div>
 
                     <div class="form-group full-width">
@@ -115,7 +115,7 @@
                 category: "داخلي",
                 price: "85",
                 specs: "تغطية عالية وسهولة في التنظيف، مناسب للجدران الداخلية والأسقف، سريع الجفاف.",
-                image: ""
+                images: ""
             },
             {
                 id: 2,
@@ -123,7 +123,7 @@
                 category: "خارجي",
                 price: "120",
                 specs: "مصمم خصيصاً لتحمل حرارة الشمس العالية ورطوبة الجو الساحلي في عدن دون تقشر.",
-                image: ""
+                images: ""
             },
             {
                 id: 3,
@@ -131,7 +131,7 @@
                 category: "زيتي / أخشاب وحديد",
                 price: "35",
                 specs: "لمعان قوي وحماية ممتازة للأبواب الخشبية والهياكل الحديدية والأسطح المعدنية.",
-                image: ""
+                images: ""
             }
         ];
 
@@ -172,7 +172,7 @@
             document.getElementById('edit-product-id').value = "";
             document.getElementById('form-title').textContent = "➕ إضافة صنف جديد إلى المعرض";
             document.getElementById('submit-btn').textContent = "حفظ ونشر الصنف";
-            document.getElementById('p-image-label').textContent = "صورة المنتج";
+            document.getElementById('p-images-label').textContent = "صورة المنتج";
             document.getElementById('add-product-panel').classList.remove('hidden');
         }
 
@@ -187,11 +187,11 @@
             document.getElementById('p-category').value = product.category;
             document.getElementById('p-price').value = product.price;
             document.getElementById('p-specs').value = product.specs;
-            document.getElementById('p-image').value = "";
+            document.getElementById('p-images').value = "";
 
             document.getElementById('form-title').textContent = "✏️ تعديل بيانات الصنف";
             document.getElementById('submit-btn').textContent = "حفظ التعديلات";
-            document.getElementById('p-image-label').textContent = "تغيير صورة المنتج (اتركه فارغاً للإبقاء على الصورة الحالية)";
+            document.getElementById('p-images-label').textContent = "تغيير صورة المنتج (اتركه فارغاً للإبقاء على الصورة الحالية)";
 
             const panel = document.getElementById('add-product-panel');
             panel.classList.remove('hidden');
@@ -219,19 +219,19 @@
             const category = document.getElementById('p-category').value;
             const price = document.getElementById('p-price').value.trim();
             const specs = document.getElementById('p-specs').value.trim();
-            const imageInput = document.getElementById('p-image');
+            const imagesInput = document.getElementById('p-images');
 
             const existingProduct = editIdRaw
                 ? products.find(p => p.id === Number(editIdRaw))
                 : null;
 
-            const commitChanges = (finalImage) => {
+            const commitChanges = (finalimages) => {
                 if (existingProduct) {
                     existingProduct.name = name;
                     existingProduct.category = category;
                     existingProduct.price = price;
                     existingProduct.specs = specs;
-                    existingProduct.image = finalImage;
+                    existingProduct.images = finalimages;
                 } else {
                     products.unshift({
                         id: Date.now(),
@@ -239,7 +239,7 @@
                         category,
                         price,
                         specs,
-                        image: finalImage
+                        images: finalimages
                     });
                 }
 
@@ -248,14 +248,14 @@
                 closeFormPanel();
             };
 
-            if (imageInput.files && imageInput.files[0]) {
+            if (imagesInput.files && imagesInput.files[0]) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     commitChanges(e.target.result);
                 };
-                reader.readAsDataURL(imageInput.files[0]);
+                reader.readAsDataURL(imagesInput.files[0]);
             } else {
-                commitChanges(existingProduct ? existingProduct.image : "");
+                commitChanges(existingProduct ? existingProduct.images : "");
             }
         }
 
@@ -290,8 +290,8 @@
                     `السلام عليكم محل المميز للدهانات، أريد الاستفسار عن:\nالصنف: ${product.name}\nالسعر: ${displayPrice}`
                 );
 
-                const imgHtml = product.image
-                    ? `<img src="${product.image}" alt="${product.name}" class="product-img">`
+                const imgHtml = product.images
+                    ? `<img src="${product.images}" alt="${product.name}" class="product-img">`
                     : `<div class="img-placeholder">🎨 صورة الصنف</div>`;
 
                 const adminActionsHtml = isAdmin
