@@ -80,6 +80,7 @@
 
                 <div class="form-actions">
                     <button type="submit" id="submit-btn" class="save-btn">حفظ الصنف</button>
+                    <button type="button" class="copy-json-btn" onclick="copyCurrentFormAsJson()">📋 نسخ كود JSON</button>
                     <button type="button" class="cancel-btn" onclick="closeFormPanel()">إلغاء</button>
                 </div>
             </form>
@@ -89,14 +90,20 @@
     <!-- قسم عرض المنتجات -->
     <main class="container products-section">
         <div class="section-header">
-            <h3 class="section-title">منتجاتنا المتوفرة</h3>
-            <div id="category-filters" class="category-filters">
-                <button type="button" class="filter-btn active" onclick="setCategoryFilter('الكل', this)">الكل</button>
-                <button type="button" class="filter-btn" onclick="setCategoryFilter('مخففات طلاء', this)">مخففات طلاء</button>
-                <button type="button" class="filter-btn" onclick="setCategoryFilter('دهانات زيتية', this)">دهانات زيتية</button>
-                <button type="button" class="filter-btn" onclick="setCategoryFilter('داخلي', this)">داخلي</button>
-                <button type="button" class="filter-btn" onclick="setCategoryFilter('خارجي', this)">خارجي</button>
+            <div class="controls-bar">
+                <h3 class="section-title">منتجاتنا المتوفرة</h3>
+                <span id="items-count" class="items-count"></span>
             </div>
+
+            <input
+                type="search"
+                id="search-input"
+                class="search-input"
+                placeholder="🔍 ابحث باسم الصنف أو التصنيف أو المواصفات..."
+                oninput="setSearchQuery(this.value)"
+            >
+
+            <div id="category-filters" class="category-filters"></div>
         </div>
 
         <div id="products-grid" class="products-grid"></div>
@@ -119,10 +126,45 @@
         const ADMIN_PIN = "2026";
         let isAdmin = sessionStorage.getItem("almumayaz_is_admin") === "true";
         let selectedCategory = "الكل";
+        let searchQuery = "";
         let products = [];
+
+        const BASE_CATEGORIES = [
+            "الكل",
+            "داخلي",
+            "خارجي",
+            "دهانات زيتية",
+            "زيتي / أخشاب وحديد",
+            "تأسيس وعوازل",
+            "أدوات سمكرة",
+            "مخففات طلاء",
+            "دهانات تيناري"
+        ];
 
         function getProductImage(product) {
             return (product.image || product.images || "").trim();
+        }
+
+        function setSearchQuery(value) {
+            searchQuery = value.trim().toLowerCase();
+            renderProducts();
+        }
+
+        function renderCategoryFilters() {
+            const filtersContainer = document.getElementById('category-filters');
+            if (!filtersContainer) return;
+
+            const extraCategories = products
+                .map(p => (p.category || '').trim())
+                .filter(cat => cat && !BASE_CATEGORIES.includes(cat));
+
+            const allCategories = [...BASE_CATEGORIES, ...new Set(extraCategories)];
+
+            filtersContainer.innerHTML = allCategories.map(cat => {
+                const isActive = cat === selectedCategory ? 'active' : '';
+                const safeCat = cat.replace(/'/g, "\\'");
+                return `<button type="button" class="filter-btn ${isActive}" onclick="setCategoryFilter('${safeCat}', this)">${cat}</button>`;
+            }).join('');
         }
 
         function setCategoryFilter(category, btnEl) {
@@ -195,9 +237,7 @@
             updateAdminUI();
         }
 
-        function saveProductForm(event) {
-            event.preventDefault();
-            if (!ensureAdminAccess()) return;
+        function buildProductObjectFromForm() {
             const editIdRaw = document.getElementById('edit-product-id').value;
             const name = document.getElementById('p-name').value.trim();
             const category = document.getElementById('p-category').value;
@@ -205,36 +245,63 @@
             const specs = document.getElementById('p-specs').value.trim();
             const imgPath = document.getElementById('p-images').value.trim();
 
+            if (!name || !price || !specs) return null;
+
+            return {
+                id: editIdRaw ? Number(editIdRaw) : Date.now(),
+                name,
+                category,
+                price,
+                image: imgPath,
+                specs
+            };
+        }
+
+        function copyCurrentFormAsJson() {
+            const obj = buildProductObjectFromForm();
+            if (!obj) {
+                alert("يرجى تعبئة اسم الصنف والسعر والمواصفات أولاً.");
+                return;
+            }
+            const jsonSnippet = JSON.stringify(obj, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(jsonSnippet).then(() => {
+                    alert("تم نسخ كود JSON للصنف! الصقه داخل products.json.");
+                }).catch(() => {
+                    prompt("انسخ كود JSON التالي:", jsonSnippet);
+                });
+            } else {
+                prompt("انسخ كود JSON التالي:", jsonSnippet);
+            }
+        }
+
+        function saveProductForm(event) {
+            event.preventDefault();
+            if (!ensureAdminAccess()) return;
+            const obj = buildProductObjectFromForm();
+            if (!obj) return;
+
+            const editIdRaw = document.getElementById('edit-product-id').value;
             if (editIdRaw) {
-                const existingProduct = products.find(p => p.id === Number(editIdRaw));
-                if (existingProduct) {
-                    existingProduct.name = name;
-                    existingProduct.category = category;
-                    existingProduct.price = price;
-                    existingProduct.specs = specs;
-                    existingProduct.image = imgPath;
-                    delete existingProduct.images;
+                const idx = products.findIndex(p => p.id === Number(editIdRaw));
+                if (idx !== -1) {
+                    products[idx] = obj;
                 }
             } else {
-                products.push({
-                    id: Date.now(),
-                    name,
-                    category,
-                    price,
-                    specs,
-                    image: imgPath
-                });
+                products.push(obj);
             }
 
+            renderCategoryFilters();
             renderProducts();
             closeFormPanel();
-            alert("تم التحديث على الشاشة. لتثبيته للجميع، أضف الصنف في ملف products.json على GitHub.");
+            alert("تم التحديث على الشاشة. لتثبيته للجميع، انسخ بياناته إلى products.json على GitHub.");
         }
 
         function deleteProduct(id) {
             if (!ensureAdminAccess()) return;
             if (confirm("هل تريد حذف هذا الصنف؟")) {
                 products = products.filter(p => p.id !== id);
+                renderCategoryFilters();
                 renderProducts();
             }
         }
@@ -251,14 +318,23 @@
 
         function renderProducts() {
             const grid = document.getElementById('products-grid');
+            const countEl = document.getElementById('items-count');
             grid.innerHTML = '';
 
-            const filtered = selectedCategory === 'الكل'
-                ? products
-                : products.filter(p => p.category === selectedCategory);
+            const filtered = products.filter(p => {
+                const matchesCat = selectedCategory === 'الكل' || p.category === selectedCategory;
+                if (!matchesCat) return false;
+                if (!searchQuery) return true;
+                const haystack = `${p.name || ""} ${p.category || ""} ${p.specs || ""}`.toLowerCase();
+                return haystack.includes(searchQuery);
+            });
+
+            if (countEl) {
+                countEl.textContent = `عدد الأصناف الظاهرة: ${filtered.length}`;
+            }
 
             if (filtered.length === 0) {
-                grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#64748b;padding:20px;">لا توجد منتجات في هذا القسم حالياً.</p>`;
+                grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#64748b;padding:20px;">لا توجد منتجات مطابقة للبحث أو القسم المحدد.</p>`;
                 return;
             }
 
@@ -306,15 +382,18 @@
         }
 
         async function loadRemoteProducts() {
+            renderCategoryFilters();
             try {
                 const res = await fetch('./products.json?v=' + Date.now());
                 if (!res.ok) return;
                 const data = await res.json();
                 if (Array.isArray(data)) {
                     products = data;
+                    renderCategoryFilters();
                     renderProducts();
                 } else if (data && Array.isArray(data.products)) {
                     products = data.products;
+                    renderCategoryFilters();
                     renderProducts();
                 }
             } catch (e) {
