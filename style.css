@@ -251,12 +251,11 @@ body {
 
 .product-img {
     width: 100%;
-    height: 245px;
-    object-fit: contain;
+    height: 260px;
+    object-fit: cover;
     object-position: center;
-    background-color: #f8fafc;
-    padding: 4px;
-    border-bottom: 1px solid #f1f5f9;
+    display: block;
+    border-bottom:1px solid #f1f5f9;
 }
 
 .img-placeholder {
