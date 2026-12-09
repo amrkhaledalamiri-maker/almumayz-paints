@@ -112,6 +112,15 @@
     <!-- زر واتساب عائم -->
     <a href="https://wa.me/967780587679" target="_blank" class="floating-wa-btn" title="تواصل عبر واتساب">💬</a>
 
+    <!-- شريط طلب متعدد الأصناف -->
+    <div id="cart-bar" class="cart-bar hidden">
+        <div id="cart-info" class="cart-info">الطلب: 0 أصناف • المجموع: 0 ر.س</div>
+        <div class="cart-actions">
+            <button type="button" class="cart-send-btn" onclick="sendCartViaWhatsApp()">إرسال الطلب واتساب</button>
+            <button type="button" class="cart-clear-btn" onclick="clearCart()">تفريغ</button>
+        </div>
+    </div>
+
     <!-- تذييل الصفحة -->
     <footer class="footer">
         <div class="container">
@@ -128,6 +137,7 @@
         let selectedCategory = "الكل";
         let searchQuery = "";
         let products = [];
+        let cart = [];
 
         const BASE_CATEGORIES = [
             "الكل",
@@ -306,6 +316,67 @@
             }
         }
 
+        function parseNumericPrice(priceVal) {
+            const cleaned = String(priceVal || "").replace(/[^\d.]/g, "");
+            const num = parseFloat(cleaned);
+            return Number.isNaN(num) ? 0 : num;
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    unitPrice: parseNumericPrice(product.price),
+                    rawPriceText: String(product.price || "").trim(),
+                    qty: 1
+                });
+            }
+            updateCartBar();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartBar();
+        }
+
+        function updateCartBar() {
+            const bar = document.getElementById('cart-bar');
+            const info = document.getElementById('cart-info');
+            if (!bar || !info) return;
+
+            if (cart.length === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalAmount = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+            info.textContent = `الطلب: ${totalItems} أصناف • المجموع: ${totalAmount} ر.س`;
+            bar.classList.remove('hidden');
+        }
+
+        function sendCartViaWhatsApp() {
+            if (cart.length === 0) return;
+            const lines = cart.map((item, idx) => {
+                const lineTotal = item.unitPrice > 0 ? `${item.unitPrice * item.qty} ر.س` : item.rawPriceText;
+                return `${idx + 1}. ${item.name} (الكمية: ${item.qty}) - ${lineTotal}`;
+            });
+            const grandTotal = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+            const message =
+                `السلام عليكم محل المميز للدهانات، أريد طلب الأصناف التالية:\n` +
+                lines.join("\n") +
+                `\nالمجموع التقريبي: ${grandTotal} ر.س`;
+
+            const url = `https://wa.me/967780587679?text=${encodeURIComponent(message)}`;
+            window.open(url, "_blank");
+        }
+
         function getCategoryClass(cat) {
             if (cat === 'خارجي') return 'badge-ext';
             if (cat === 'زيتي / أخشاب وحديد') return 'badge-oil';
@@ -370,11 +441,14 @@
                             ${adminActionsHtml}
                         </div>
                         <h4>${product.name}</h4>
-                        <p class="specs-text">${product.specs}</p>
+                        <p class="specs-text" onclick="this.classList.toggle('expanded')" title="اضغط لعرض المواصفات كاملة">${product.specs}</p>
                         <div class="price-box">
                             <span class="price">${displayPrice}</span>
                         </div>
-                        <a href="https://wa.me/967780587679?text=${waText}" target="_blank" class="order-btn">اطلب عبر واتساب</a>
+                        <div class="card-actions">
+                            <button type="button" class="add-cart-btn" onclick="addToCart(${product.id})">+ أضف للطلب</button>
+                            <a href="https://wa.me/967780587679?text=${waText}" target="_blank" class="order-btn">اطلب عبر واتساب</a>
+                        </div>
                     </div>
                 `;
                 grid.appendChild(card);
@@ -394,15 +468,4 @@
                 } else if (data && Array.isArray(data.products)) {
                     products = data.products;
                     renderCategoryFilters();
-                    renderProducts();
-                }
-            } catch (e) {
-                console.warn('تعذر قراءة products.json:', e);
-            }
-        }
-
-        loadRemoteProducts();
-    </script>
-
-</body>
-</html>
+                    render
