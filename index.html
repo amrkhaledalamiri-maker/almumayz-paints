@@ -29,8 +29,8 @@
             <p>نوفر لك أفضل الماركات العالمية والمحلية بألوان دقيقة تدوم طويلاً • الأسعار بالريال السعودي (ر.س)</p>
 
             <div class="hero-controls">
-                <button class="add-toggle-btn" onclick="openAddForm()">🔐 إضافة صنف جديد</button>
-                <button id="logout-admin-btn" class="cancel-btn hidden" onclick="logoutAdmin()">خروج من الإدارة</button>
+                <button type="button" class="add-toggle-btn" onclick="openAddForm()">🔐 إضافة صنف جديد</button>
+                <button type="button" id="logout-admin-btn" class="cancel-btn hidden" onclick="logoutAdmin()">خروج من الإدارة</button>
             </div>
         </div>
     </section>
@@ -60,3 +60,412 @@
                             <option value="مخففات طلاء">مخففات طلاء</option>
                             <option value="دهانات تيناري">دهانات تيناري</option>
                         </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>السعر بالريال السعودي (ر.س) *</label>
+                        <input type="text" id="p-price" placeholder="مثال: 150" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>مسار صورة المنتج (مثال: images/p2.jpeg)</label>
+                        <input type="text" id="p-images" placeholder="images/p2.jpeg">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>المواصفات والتفاصيل *</label>
+                        <textarea id="p-specs" rows="3" placeholder="اكتب مواصفات الدهان: السعة، التغطية، مقاومة الرطوبة، الشركة المصنعة..." required></textarea>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" id="submit-btn" class="save-btn">حفظ الصنف</button>
+                    <button type="button" class="copy-json-btn" onclick="copyCurrentFormAsJson()">📋 نسخ كود JSON</button>
+                    <button type="button" class="cancel-btn" onclick="closeFormPanel()">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- قسم عرض المنتجات -->
+    <main class="container products-section">
+        <div class="section-header">
+            <div class="controls-bar">
+                <h3 class="section-title">منتجاتنا المتوفرة</h3>
+                <span id="items-count" class="items-count">عدد الأصناف الظاهرة: 0</span>
+            </div>
+
+            <input
+                type="search"
+                id="search-input"
+                class="search-input"
+                placeholder="🔍 ابحث باسم الصنف أو التصنيف أو المواصفات..."
+                oninput="setSearchQuery(this.value)"
+            >
+
+            <div id="category-filters" class="category-filters"></div>
+        </div>
+
+        <div id="products-grid" class="products-grid"></div>
+    </main>
+
+    <!-- زر واتساب عائم -->
+    <a href="https://wa.me/967780587679" target="_blank" class="floating-wa-btn" title="تواصل عبر واتساب">💬</a>
+
+    <!-- شريط طلب متعدد الأصناف -->
+    <div id="cart-bar" class="cart-bar hidden">
+        <div id="cart-info" class="cart-info">الطلب: 0 أصناف • المجموع: 0 ر.س</div>
+        <div class="cart-actions">
+            <button type="button" class="cart-send-btn" onclick="sendCartViaWhatsApp()">إرسال الطلب واتساب</button>
+            <button type="button" class="cart-clear-btn" onclick="clearCart()">تفريغ</button>
+        </div>
+    </div>
+
+    <!-- تذييل الصفحة -->
+    <footer class="footer">
+        <div class="container">
+            <h4>المميز للدهانات - عدن</h4>
+            <p>للطلب والاستفسار أو تجهيز الكميات للمشاريع والمنازل:</p>
+            <p class="contact-line">📞 هاتف / واتساب: <a href="tel:+967780587679">780587679</a></p>
+            <p class="copyright">جميع الحقوق محفوظة © المميز للدهانات</p>
+        </div>
+    </footer>
+
+    <script>
+        const ADMIN_PIN = "2026";
+        let isAdmin = sessionStorage.getItem("almumayaz_is_admin") === "true";
+        let selectedCategory = "الكل";
+        let searchQuery = "";
+        let products = [];
+        let cart = [];
+
+        const BASE_CATEGORIES = [
+            "الكل",
+            "داخلي",
+            "خارجي",
+            "دهانات زيتية",
+            "زيتي / أخشاب وحديد",
+            "تأسيس وعوازل",
+            "أدوات سمكرة",
+            "مخففات طلاء",
+            "دهانات تيناري"
+        ];
+
+        function getProductImage(product) {
+            return (product.image || product.images || "").trim();
+        }
+
+        function setSearchQuery(value) {
+            searchQuery = value.trim().toLowerCase();
+            renderProducts();
+        }
+
+        function renderCategoryFilters() {
+            const filtersContainer = document.getElementById("category-filters");
+            if (!filtersContainer) return;
+
+            const extraCategories = products
+                .map(p => (p.category || "").trim())
+                .filter(cat => cat && !BASE_CATEGORIES.includes(cat));
+
+            const allCategories = [...BASE_CATEGORIES, ...new Set(extraCategories)];
+
+            filtersContainer.innerHTML = allCategories.map(cat => {
+                const isActive = cat === selectedCategory ? "active" : "";
+                const safeCat = encodeURIComponent(cat);
+                return `<button type="button" class="filter-btn ${isActive}" onclick="setCategoryFilter(decodeURIComponent('${safeCat}'), this)">${cat}</button>`;
+            }).join("");
+        }
+
+        function setCategoryFilter(category, btnEl) {
+            selectedCategory = category;
+            document.querySelectorAll(".filter-btn").forEach(btn => btn.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
+            renderProducts();
+        }
+
+        function ensureAdminAccess() {
+            if (isAdmin) return true;
+            const enteredPin = prompt("أدخل رمز الإدارة لإضافة أو تعديل الأصناف:");
+            if (enteredPin === null) return false;
+            if (enteredPin.trim() !== ADMIN_PIN) {
+                alert("رمز الإدارة غير صحيح!");
+                return false;
+            }
+            isAdmin = true;
+            sessionStorage.setItem("almumayaz_is_admin", "true");
+            updateAdminUI();
+            return true;
+        }
+
+        function updateAdminUI() {
+            const logoutBtn = document.getElementById("logout-admin-btn");
+            if (isAdmin) {
+                logoutBtn.classList.remove("hidden");
+            } else {
+                logoutBtn.classList.add("hidden");
+                document.getElementById("add-product-panel").classList.add("hidden");
+            }
+            renderProducts();
+        }
+
+        function openAddForm() {
+            if (!ensureAdminAccess()) return;
+            document.getElementById("product-form").reset();
+            document.getElementById("edit-product-id").value = "";
+            document.getElementById("form-title").textContent = "➕ إضافة صنف جديد إلى المعرض";
+            document.getElementById("submit-btn").textContent = "حفظ الصنف";
+            document.getElementById("add-product-panel").classList.remove("hidden");
+        }
+
+        function startEditProduct(id) {
+            if (!ensureAdminAccess()) return;
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            document.getElementById("edit-product-id").value = product.id;
+            document.getElementById("p-name").value = product.name;
+            document.getElementById("p-category").value = product.category;
+            document.getElementById("p-price").value = product.price;
+            document.getElementById("p-specs").value = product.specs;
+            document.getElementById("p-images").value = getProductImage(product);
+            document.getElementById("form-title").textContent = "✏️ تعديل بيانات الصنف";
+            document.getElementById("submit-btn").textContent = "حفظ التعديلات";
+            const panel = document.getElementById("add-product-panel");
+            panel.classList.remove("hidden");
+            panel.scrollIntoView({ behavior: "smooth" });
+        }
+
+        function closeFormPanel() {
+            document.getElementById("product-form").reset();
+            document.getElementById("edit-product-id").value = "";
+            document.getElementById("add-product-panel").classList.add("hidden");
+        }
+
+        function logoutAdmin() {
+            isAdmin = false;
+            sessionStorage.removeItem("almumayaz_is_admin");
+            updateAdminUI();
+        }
+
+        function buildProductObjectFromForm() {
+            const editIdRaw = document.getElementById("edit-product-id").value;
+            const name = document.getElementById("p-name").value.trim();
+            const category = document.getElementById("p-category").value;
+            const price = document.getElementById("p-price").value.trim();
+            const specs = document.getElementById("p-specs").value.trim();
+            const imgPath = document.getElementById("p-images").value.trim();
+
+            if (!name || !price || !specs) return null;
+
+            return {
+                id: editIdRaw ? Number(editIdRaw) : Date.now(),
+                name,
+                category,
+                price,
+                image: imgPath,
+                specs
+            };
+        }
+
+        function copyCurrentFormAsJson() {
+            const obj = buildProductObjectFromForm();
+            if (!obj) {
+                alert("يرجى تعبئة اسم الصنف والسعر والمواصفات أولاً.");
+                return;
+            }
+            const jsonSnippet = JSON.stringify(obj, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(jsonSnippet).then(() => {
+                    alert("تم نسخ كود JSON للصنف! الصقه داخل products.json.");
+                }).catch(() => {
+                    prompt("انسخ كود JSON التالي:", jsonSnippet);
+                });
+            } else {
+                prompt("انسخ كود JSON التالي:", jsonSnippet);
+            }
+        }
+
+        function saveProductForm(event) {
+            event.preventDefault();
+            if (!ensureAdminAccess()) return;
+            const obj = buildProductObjectFromForm();
+            if (!obj) return;
+
+            const editIdRaw = document.getElementById("edit-product-id").value;
+            if (editIdRaw) {
+                const idx = products.findIndex(p => p.id === Number(editIdRaw));
+                if (idx !== -1) products[idx] = obj;
+            } else {
+                products.push(obj);
+            }
+
+            renderCategoryFilters();
+            renderProducts();
+            closeFormPanel();
+            alert("تم التحديث على الشاشة. لتثبيته للجميع، أضف الصنف في ملف products.json على GitHub.");
+        }
+
+        function deleteProduct(id) {
+            if (!ensureAdminAccess()) return;
+            if (confirm("هل تريد حذف هذا الصنف؟")) {
+                products = products.filter(p => p.id !== id);
+                renderCategoryFilters();
+                renderProducts();
+            }
+        }
+
+        function parseNumericPrice(priceVal) {
+            const cleaned = String(priceVal || "").replace(/[^\d.]/g, "");
+            const num = parseFloat(cleaned);
+            return Number.isNaN(num) ? 0 : num;
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    unitPrice: parseNumericPrice(product.price),
+                    rawPriceText: String(product.price || "").trim(),
+                    qty: 1
+                });
+            }
+            updateCartBar();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartBar();
+        }
+
+        function updateCartBar() {
+            const bar = document.getElementById("cart-bar");
+            const info = document.getElementById("cart-info");
+            if (!bar || !info) return;
+
+            if (cart.length === 0) {
+                bar.classList.add("hidden");
+                return;
+            }
+
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalAmount = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+            info.textContent = `الطلب: ${totalItems} أصناف • المجموع: ${totalAmount} ر.س`;
+            bar.classList.remove("hidden");
+        }
+
+        function sendCartViaWhatsApp() {
+            if (cart.length === 0) return;
+            const lines = cart.map((item, idx) => {
+                const lineTotal = item.unitPrice > 0 ? `${item.unitPrice * item.qty} ر.س` : item.rawPriceText;
+                return `${idx + 1}. ${item.name} (الكمية: ${item.qty}) - ${lineTotal}`;
+            });
+            const grandTotal = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+            const message =
+                "السلام عليكم محل المميز للدهانات، أريد طلب الأصناف التالية:\n" +
+                lines.join("\n") +
+                `\nالمجموع التقريبي: ${grandTotal} ر.س`;
+
+            window.open(`https://wa.me/967780587679?text=${encodeURIComponent(message)}`, "_blank");
+        }
+
+        function getCategoryClass(cat) {
+            if (cat === "خارجي") return "badge-ext";
+            if (cat === "زيتي / أخشاب وحديد") return "badge-oil";
+            if (cat === "تأسيس وعوازل") return "badge-prep";
+            if (cat === "أدوات سمكرة") return "badge-bodywork";
+            if (cat === "مخففات طلاء") return "badge-thinner";
+            if (cat === "دهانات تيناري") return "badge-tenari";
+            return "";
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById("products-grid");
+            const countEl = document.getElementById("items-count");
+            if (!grid) return;
+
+            grid.innerHTML = "";
+
+            const filtered = products.filter(p => {
+                const matchesCat = selectedCategory === "الكل" || p.category === selectedCategory;
+                if (!matchesCat) return false;
+                if (!searchQuery) return true;
+                const haystack = `${p.name || ""} ${p.category || ""} ${p.specs || ""}`.toLowerCase();
+                return haystack.includes(searchQuery);
+            });
+
+            if (countEl) {
+                countEl.textContent = `عدد الأصناف الظاهرة: ${filtered.length}`;
+            }
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#64748b;padding:20px;">لا توجد منتجات مطابقة للبحث أو القسم المحدد.</p>`;
+                return;
+            }
+
+            filtered.forEach(product => {
+                const rawPrice = String(product.price || "").trim();
+                const displayPrice = rawPrice.includes("ر.س") ? rawPrice : `${rawPrice} ر.س`;
+                const imgSrc = getProductImage(product);
+
+                const waText = encodeURIComponent(
+                    `السلام عليكم محل المميز للدهانات، أريد الاستفسار عن:\nالصنف: ${product.name}\nالسعر: ${displayPrice}`
+                );
+
+                const imgHtml = imgSrc
+                    ? `<img src="${imgSrc}" alt="${product.name}" class="product-img" onerror="this.outerHTML='<div class=\\'img-placeholder\\'>🎨 صورة الصنف</div>'">`
+                    : `<div class="img-placeholder">🎨 صورة الصنف</div>`;
+
+                const adminActionsHtml = isAdmin
+                    ? `
+                        <div class="admin-card-actions">
+                            <button type="button" class="delete-btn" onclick="startEditProduct(${product.id})" title="تعديل الصنف">✏️</button>
+                            <button type="button" class="delete-btn" onclick="deleteProduct(${product.id})" title="حذف الصنف">🗑️</button>
+                        </div>
+                      `
+                    : "";
+
+                const card = document.createElement("div");
+                card.className = "product-card";
+                card.innerHTML = `
+                    ${imgHtml}
+                    <div class="product-body">
+                        <div class="card-top-row">
+                            <span class="badge ${getCategoryClass(product.category)}">${product.category}</span>
+                            ${adminActionsHtml}
+                        </div>
+                        <h4>${product.name}</h4>
+                        <p class="specs-text" onclick="this.classList.toggle('expanded')" title="اضغط لعرض المواصفات كاملة">${product.specs}</p>
+                        <div class="price-box">
+                            <span class="price">${displayPrice}</span>
+                        </div>
+                        <div class="card-actions">
+                            <button type="button" class="add-cart-btn" onclick="addToCart(${product.id})">+ أضف للطلب</button>
+                            <a href="https://wa.me/967780587679?text=${waText}" target="_blank" class="order-btn">اطلب عبر واتساب</a>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function loadRemoteProducts() {
+            renderCategoryFilters();
+            renderProducts();
+            try {
+                const res = await fetch("./products.json?v=" + Date.now());
+                if (!res.ok) return;
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    products = data;
+                } else if (data && Array.isArray(data.products)) {
+                    products = data.products;
+                }
+                renderCategoryFilters();
+                renderProducts();
+            } catch
