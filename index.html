@@ -45,7 +45,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label>اسم الصنف *</label>
-                        <input type="text" id="p-name" placeholder="مثال: جالون تنر حار إيطالي جوراند 17 لتر" required>
+                        <input type="text" id="p-name" placeholder="مثال: دهان زيتي المميز 20 لتر" required>
                     </div>
 
                     <div class="form-group">
@@ -63,12 +63,12 @@
 
                     <div class="form-group">
                         <label>السعر بالريال السعودي (ر.س) *</label>
-                        <input type="text" id="p-price" placeholder="مثال: 85" required>
+                        <input type="text" id="p-price" placeholder="مثال: 150" required>
                     </div>
 
                     <div class="form-group">
-                        <label id="p-images-label">صورة المنتج</label>
-                        <input type="file" id="p-images" accept="images/*">
+                        <label id="p-images-label">مسار صورة المنتج (مثال: images/p2.jpg)</label>
+                        <input type="text" id="p-images" placeholder="images/p2.jpg">
                     </div>
 
                     <div class="form-group full-width">
@@ -78,7 +78,7 @@
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" id="submit-btn" class="save-btn">حفظ ونشر الصنف</button>
+                    <button type="submit" id="submit-btn" class="save-btn">حفظ الصنف</button>
                     <button type="button" class="cancel-btn" onclick="closeFormPanel()">إلغاء</button>
                 </div>
             </form>
@@ -107,35 +107,11 @@
     <script>
         const ADMIN_PIN = "2026";
         let isAdmin = sessionStorage.getItem("almumayaz_is_admin") === "true";
+        let products = [];
 
-        const defaultProducts = [
-            {
-                id: 1,
-                name: "دهان بلاستيك مطفي فائق الجودة (18 لتر)",
-                category: "داخلي",
-                price: "85",
-                specs: "تغطية عالية وسهولة في التنظيف، مناسب للجدران الداخلية والأسقف، سريع الجفاف.",
-                images: ""
-            },
-            {
-                id: 2,
-                name: "دهان خارجي مقاوم للشمس والرطوبة (18 لتر)",
-                category: "خارجي",
-                price: "120",
-                specs: "مصمم خصيصاً لتحمل حرارة الشمس العالية ورطوبة الجو الساحلي في عدن دون تقشر.",
-                images: ""
-            },
-            {
-                id: 3,
-                name: "طلاء زيتي لامع مقاوم للصدأ (جالون)",
-                category: "زيتي / أخشاب وحديد",
-                price: "35",
-                specs: "لمعان قوي وحماية ممتازة للأبواب الخشبية والهياكل الحديدية والأسطح المعدنية.",
-                images: ""
-            }
-        ];
-
-        let products = JSON.parse(localStorage.getItem('almumayaz_products_sar')) || defaultProducts;
+        function getProductImage(product) {
+            return (product.image || product.images || "").trim();
+        }
 
         function ensureAdminAccess() {
             if (isAdmin) return true;
@@ -171,8 +147,7 @@
             document.getElementById('product-form').reset();
             document.getElementById('edit-product-id').value = "";
             document.getElementById('form-title').textContent = "➕ إضافة صنف جديد إلى المعرض";
-            document.getElementById('submit-btn').textContent = "حفظ ونشر الصنف";
-            document.getElementById('p-images-label').textContent = "صورة المنتج";
+            document.getElementById('submit-btn').textContent = "حفظ الصنف";
             document.getElementById('add-product-panel').classList.remove('hidden');
         }
 
@@ -187,11 +162,10 @@
             document.getElementById('p-category').value = product.category;
             document.getElementById('p-price').value = product.price;
             document.getElementById('p-specs').value = product.specs;
-            document.getElementById('p-images').value = "";
+            document.getElementById('p-images').value = getProductImage(product);
 
             document.getElementById('form-title').textContent = "✏️ تعديل بيانات الصنف";
             document.getElementById('submit-btn').textContent = "حفظ التعديلات";
-            document.getElementById('p-images-label').textContent = "تغيير صورة المنتج (اتركه فارغاً للإبقاء على الصورة الحالية)";
 
             const panel = document.getElementById('add-product-panel');
             panel.classList.remove('hidden');
@@ -219,44 +193,32 @@
             const category = document.getElementById('p-category').value;
             const price = document.getElementById('p-price').value.trim();
             const specs = document.getElementById('p-specs').value.trim();
-            const imagesInput = document.getElementById('p-images');
+            const imgPath = document.getElementById('p-images').value.trim();
 
-            const existingProduct = editIdRaw
-                ? products.find(p => p.id === Number(editIdRaw))
-                : null;
-
-            const commitChanges = (finalimages) => {
+            if (editIdRaw) {
+                const existingProduct = products.find(p => p.id === Number(editIdRaw));
                 if (existingProduct) {
                     existingProduct.name = name;
                     existingProduct.category = category;
                     existingProduct.price = price;
                     existingProduct.specs = specs;
-                    existingProduct.images = finalimages;
-                } else {
-                    products.unshift({
-                        id: Date.now(),
-                        name,
-                        category,
-                        price,
-                        specs,
-                        images: finalimages
-                    });
+                    existingProduct.image = imgPath;
+                    delete existingProduct.images;
                 }
-
-                localStorage.setItem('almumayaz_products_sar', JSON.stringify(products));
-                renderProducts();
-                closeFormPanel();
-            };
-
-            if (imagesInput.files && imagesInput.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    commitChanges(e.target.result);
-                };
-                reader.readAsDataURL(imagesInput.files[0]);
             } else {
-                commitChanges(existingProduct ? existingProduct.images : "");
+                products.push({
+                    id: Date.now(),
+                    name,
+                    category,
+                    price,
+                    specs,
+                    image: imgPath
+                });
             }
+
+            renderProducts();
+            closeFormPanel();
+            alert("تم التحديث على الشاشة. لتثبيته لجميع العملاء، انسخ JSON من وحدة التحكم أو أضفه مباشرة في ملف products.json على GitHub.");
         }
 
         function deleteProduct(id) {
@@ -264,7 +226,6 @@
 
             if (confirm("هل تريد حذف هذا الصنف؟")) {
                 products = products.filter(p => p.id !== id);
-                localStorage.setItem('almumayaz_products_sar', JSON.stringify(products));
                 renderProducts();
             }
         }
@@ -284,14 +245,16 @@
             grid.innerHTML = '';
 
             products.forEach(product => {
-                const displayPrice = `${product.price} ر.س`;
+                const rawPrice = String(product.price || "").trim();
+                const displayPrice = rawPrice.includes("ر.س") ? rawPrice : `${rawPrice} ر.س`;
+                const imgSrc = getProductImage(product);
 
                 const waText = encodeURIComponent(
                     `السلام عليكم محل المميز للدهانات، أريد الاستفسار عن:\nالصنف: ${product.name}\nالسعر: ${displayPrice}`
                 );
 
-                const imgHtml = product.images
-                    ? `<img src="${product.images}" alt="${product.name}" class="product-img">`
+                const imgHtml = imgSrc
+                    ? `<img src="${imgSrc}" alt="${product.name}" class="product-img" onerror="this.outerHTML='<div class=\\'img-placeholder\\'>🎨 صورة الصنف</div>'">`
                     : `<div class="img-placeholder">🎨 صورة الصنف</div>`;
 
                 const adminActionsHtml = isAdmin
@@ -329,9 +292,8 @@
                 const res = await fetch('./products.json?v=' + Date.now());
                 if (!res.ok) return;
                 const data = await res.json();
-                if (Array.isArray(data) && data.length > 0) {
+                if (Array.isArray(data)) {
                     products = data;
-                    localStorage.setItem('almumayaz_products_sar', JSON.stringify(products));
                     renderProducts();
                 }
             } catch (e) {
@@ -339,7 +301,6 @@
             }
         }
 
-        updateAdminUI();
         loadRemoteProducts();
     </script>
 
