@@ -53,6 +53,7 @@
                         <select id="p-category">
                             <option value="داخلي">داخلي</option>
                             <option value="خارجي">خارجي</option>
+                            <option value="دهانات زيتية">دهانات زيتية</option>
                             <option value="زيتي / أخشاب وحديد">زيتي / أخشاب وحديد</option>
                             <option value="تأسيس وعوازل">تأسيس وعوازل</option>
                             <option value="أدوات سمكرة">أدوات سمكرة</option>
@@ -67,8 +68,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label id="p-images-label">مسار صورة المنتج (مثال: images/p2.jpg)</label>
-                        <input type="text" id="p-images" placeholder="images/p2.jpg">
+                        <label id="p-images-label">مسار صورة المنتج (مثال: images/p2.jpeg)</label>
+                        <input type="text" id="p-images" placeholder="images/p2.jpeg">
                     </div>
 
                     <div class="form-group full-width">
@@ -89,10 +90,20 @@
     <main class="container products-section">
         <div class="section-header">
             <h3 class="section-title">منتجاتنا المتوفرة</h3>
+            <div id="category-filters" class="category-filters">
+                <button type="button" class="filter-btn active" onclick="setCategoryFilter('الكل', this)">الكل</button>
+                <button type="button" class="filter-btn" onclick="setCategoryFilter('مخففات طلاء', this)">مخففات طلاء</button>
+                <button type="button" class="filter-btn" onclick="setCategoryFilter('دهانات زيتية', this)">دهانات زيتية</button>
+                <button type="button" class="filter-btn" onclick="setCategoryFilter('داخلي', this)">داخلي</button>
+                <button type="button" class="filter-btn" onclick="setCategoryFilter('خارجي', this)">خارجي</button>
+            </div>
         </div>
 
         <div id="products-grid" class="products-grid"></div>
     </main>
+
+    <!-- زر واتساب عائم -->
+    <a href="https://wa.me/967780587679" target="_blank" class="floating-wa-btn" title="تواصل عبر واتساب">💬</a>
 
     <!-- تذييل الصفحة -->
     <footer class="footer">
@@ -107,23 +118,28 @@
     <script>
         const ADMIN_PIN = "2026";
         let isAdmin = sessionStorage.getItem("almumayaz_is_admin") === "true";
+        let selectedCategory = "الكل";
         let products = [];
 
         function getProductImage(product) {
             return (product.image || product.images || "").trim();
         }
 
+        function setCategoryFilter(category, btnEl) {
+            selectedCategory = category;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderProducts();
+        }
+
         function ensureAdminAccess() {
             if (isAdmin) return true;
-
             const enteredPin = prompt("أدخل رمز الإدارة لإضافة أو تعديل الأصناف:");
             if (enteredPin === null) return false;
-
             if (enteredPin.trim() !== ADMIN_PIN) {
                 alert("رمز الإدارة غير صحيح!");
                 return false;
             }
-
             isAdmin = true;
             sessionStorage.setItem("almumayaz_is_admin", "true");
             updateAdminUI();
@@ -143,7 +159,6 @@
 
         function openAddForm() {
             if (!ensureAdminAccess()) return;
-
             document.getElementById('product-form').reset();
             document.getElementById('edit-product-id').value = "";
             document.getElementById('form-title').textContent = "➕ إضافة صنف جديد إلى المعرض";
@@ -153,20 +168,16 @@
 
         function startEditProduct(id) {
             if (!ensureAdminAccess()) return;
-
             const product = products.find(p => p.id === id);
             if (!product) return;
-
             document.getElementById('edit-product-id').value = product.id;
             document.getElementById('p-name').value = product.name;
             document.getElementById('p-category').value = product.category;
             document.getElementById('p-price').value = product.price;
             document.getElementById('p-specs').value = product.specs;
             document.getElementById('p-images').value = getProductImage(product);
-
             document.getElementById('form-title').textContent = "✏️ تعديل بيانات الصنف";
             document.getElementById('submit-btn').textContent = "حفظ التعديلات";
-
             const panel = document.getElementById('add-product-panel');
             panel.classList.remove('hidden');
             panel.scrollIntoView({ behavior: "smooth" });
@@ -187,7 +198,6 @@
         function saveProductForm(event) {
             event.preventDefault();
             if (!ensureAdminAccess()) return;
-
             const editIdRaw = document.getElementById('edit-product-id').value;
             const name = document.getElementById('p-name').value.trim();
             const category = document.getElementById('p-category').value;
@@ -218,12 +228,11 @@
 
             renderProducts();
             closeFormPanel();
-            alert("تم التحديث على الشاشة. لتثبيته لجميع العملاء، انسخ JSON من وحدة التحكم أو أضفه مباشرة في ملف products.json على GitHub.");
+            alert("تم التحديث على الشاشة. لتثبيته للجميع، أضف الصنف في ملف products.json على GitHub.");
         }
 
         function deleteProduct(id) {
             if (!ensureAdminAccess()) return;
-
             if (confirm("هل تريد حذف هذا الصنف؟")) {
                 products = products.filter(p => p.id !== id);
                 renderProducts();
@@ -244,7 +253,16 @@
             const grid = document.getElementById('products-grid');
             grid.innerHTML = '';
 
-            products.forEach(product => {
+            const filtered = selectedCategory === 'الكل'
+                ? products
+                : products.filter(p => p.category === selectedCategory);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#64748b;padding:20px;">لا توجد منتجات في هذا القسم حالياً.</p>`;
+                return;
+            }
+
+            filtered.forEach(product => {
                 const rawPrice = String(product.price || "").trim();
                 const displayPrice = rawPrice.includes("ر.س") ? rawPrice : `${rawPrice} ر.س`;
                 const imgSrc = getProductImage(product);
@@ -294,6 +312,9 @@
                 const data = await res.json();
                 if (Array.isArray(data)) {
                     products = data;
+                    renderProducts();
+                } else if (data && Array.isArray(data.products)) {
+                    products = data.products;
                     renderProducts();
                 }
             } catch (e) {
