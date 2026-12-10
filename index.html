@@ -16,12 +16,18 @@
           <p>للطلب والاستفسار أو تجهيز الكميات للمشاريع والمنازل: 780587679</p>
         </div>
         <div class="header-actions">
-          <button type="button" class="btn btn-primary" id="openAddModalBtn">+ إضافة صنف جديد</button>
-          <a class="btn btn-outline" href="https://wa.me/967780587679" target="_blank" rel="noopener">واتساب</a>
+          <button type="button" class="btn btn-primary" id="openAddModalBtn">+ إضافة صنف</button>
+          <button type="button" class="btn btn-outline" id="exportJsonBtn">تصدير JSON</button>
+          <button type="button" class="btn btn-outline" id="notifyBtn">إشعارات الأصناف</button>
+          <a class="btn btn-outline" href="https://wa.me/967780587679?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%A7%D9%84%D9%85%D9%85%D9%8A%D8%B2%20%D9%84%D9%84%D8%AF%D9%87%D8%A7%D9%86%D8%A7%D8%AA%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B3%D8%B9%D9%8A%D8%B1%D8%A9%20%D9%83%D9%85%D9%8A%D8%A7%D8%AA%20%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20/%20%D9%88%D8%B1%D8%B4%D8%A9" target="_blank" rel="noopener">تسعيرة جملة</a>
         </div>
       </div>
       <div class="hero-note">
-        تشكيلة واسعة من الدهانات الداخلية والخارجية والمواد المساعدة — نوفر لك أفضل الخيارات للمشاريع والورش والأفراد.
+        <span>تشكيلة واسعة من الدهانات الداخلية والخارجية والمواد المساعدة — نوفر لك أفضل الخيارات للمشاريع والورش والأفراد.</span>
+      </div>
+      <div class="new-arrival-banner" id="newArrivalBanner">
+        <span id="newArrivalText"></span>
+        <button type="button" class="btn btn-primary" id="dismissArrivalBtn">حسناً</button>
       </div>
     </div>
   </header>
@@ -32,7 +38,7 @@
         <input
           type="search"
           id="searchInput"
-          placeholder="ابحث باسم الصنف أو التصنيف أو المواصفات..."
+          placeholder="ابحث باسم الصنف أو التصنيف أو التغطية أو المواصفات..."
           autocomplete="off"
         />
       </div>
@@ -50,19 +56,26 @@
 
   <div class="cart-bar" id="cartBar">
     <div class="container cart-bar-inner">
-      <div class="cart-summary" id="cartSummary">سلة الطلب فارغة (0 أصناف)</div>
-      <div class="cart-actions">
-        <button type="button" class="btn btn-clear" id="clearCartBtn">تفريغ</button>
-        <button type="button" class="btn btn-whatsapp" id="sendWhatsappBtn">إرسال الطلب واتساب</button>
+      <div class="cart-top-row">
+        <div class="cart-summary" id="cartSummary">سلة الطلب فارغة (0 أصناف)</div>
+        <div class="cart-actions">
+          <button type="button" class="btn btn-clear" id="clearCartBtn">تفريغ</button>
+          <button type="button" class="btn btn-whatsapp" id="sendWhatsappBtn">إرسال الطلب واتساب</button>
+        </div>
+      </div>
+      <div class="cart-items-list" id="cartItemsList"></div>
+      <div class="cart-meta-inputs">
+        <input type="text" id="customerNameInput" placeholder="الاسم أو اسم الورشة / المشروع (اختياري)" />
+        <input type="text" id="orderNoteInput" placeholder="ملاحظات التسليم أو اللون أو الكمية (اختياري)" />
       </div>
     </div>
   </div>
 
-  <!-- Modal لإضافة صنف محلياً -->
+  <!-- Modal لإضافة صنف -->
   <div class="modal-backdrop" id="addModalBackdrop" aria-hidden="true">
     <div class="modal">
       <div class="modal-header">
-        <h3>إضافة صنف جديد (تجريبي محلي)</h3>
+        <h3>إضافة صنف جديد</h3>
         <button type="button" class="close-btn" id="closeAddModalBtn">&times;</button>
       </div>
       <form id="addProductForm">
@@ -79,6 +92,18 @@
           <input type="text" id="prodUnit" value="عبوة" />
         </div>
         <div class="form-group">
+          <label for="prodPrice">السعر (0 لعرض «حسب الطلب / الكمية»)</label>
+          <input type="number" id="prodPrice" min="0" step="any" value="0" />
+        </div>
+        <div class="form-group checkbox-row">
+          <input type="checkbox" id="showPriceCheckbox" />
+          <label for="showPriceCheckbox" style="margin: 0;">إظهار السعر في البطاقة</label>
+        </div>
+        <div class="form-group">
+          <label for="prodCoverage">التغطية التقريبية أو ملاحظة التخفيف (اختياري)</label>
+          <input type="text" id="prodCoverage" placeholder="مثال: 8–10 م² / لتر للوجه الواحد" />
+        </div>
+        <div class="form-group">
           <label for="prodImage">مسار الصورة</label>
           <input type="text" id="prodImage" value="./images/p2.jpeg" />
         </div>
@@ -91,6 +116,26 @@
     </div>
   </div>
 
+  <!-- Modal لتصدير products.json -->
+  <div class="modal-backdrop" id="exportModalBackdrop" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>تصدير products.json المحدّث</h3>
+        <button type="button" class="close-btn" id="closeExportModalBtn">&times;</button>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 10px;">
+        انسخ النص التالي أو حمّل الملف وارفعه إلى الجذر الرئيسي للمستودع لتثبيت الأصناف المضافة لجميع الزوار.
+      </p>
+      <div class="form-group">
+        <textarea id="exportJsonArea" rows="10" readonly style="font-family: monospace; direction: ltr; text-align: left;"></textarea>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="btn btn-add" id="copyJsonBtn">نسخ JSON</button>
+        <button type="button" class="btn btn-primary" id="downloadJsonBtn">تحميل products.json</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="container">
       <p>المميز للدهانات - عدن | هاتف / واتساب: 780587679</p>
@@ -100,6 +145,7 @@
 
   <script>
     const WHATSAPP_NUMBER = "967780587679";
+    const SEEN_IDS_KEY = "almumayz_seen_product_ids_v1";
     const FALLBACK_IMAGE = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
         <rect width="400" height="260" fill="#e2e8f0"/>
@@ -110,7 +156,7 @@
     let allProducts = [];
     let selectedCategory = "الكل";
     let searchQuery = "";
-    let cart = {}; // { id: { product, qty } }
+    let cart = {};
 
     const productsGrid = document.getElementById("productsGrid");
     const categoriesContainer = document.getElementById("categoriesContainer");
@@ -118,13 +164,28 @@
     const productsCount = document.getElementById("productsCount");
     const statusMessage = document.getElementById("statusMessage");
     const cartSummary = document.getElementById("cartSummary");
+    const cartItemsList = document.getElementById("cartItemsList");
     const clearCartBtn = document.getElementById("clearCartBtn");
     const sendWhatsappBtn = document.getElementById("sendWhatsappBtn");
+    const customerNameInput = document.getElementById("customerNameInput");
+    const orderNoteInput = document.getElementById("orderNoteInput");
+
+    const newArrivalBanner = document.getElementById("newArrivalBanner");
+    const newArrivalText = document.getElementById("newArrivalText");
+    const dismissArrivalBtn = document.getElementById("dismissArrivalBtn");
+    const notifyBtn = document.getElementById("notifyBtn");
 
     const addModalBackdrop = document.getElementById("addModalBackdrop");
     const openAddModalBtn = document.getElementById("openAddModalBtn");
     const closeAddModalBtn = document.getElementById("closeAddModalBtn");
     const addProductForm = document.getElementById("addProductForm");
+
+    const exportModalBackdrop = document.getElementById("exportModalBackdrop");
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const closeExportModalBtn = document.getElementById("closeExportModalBtn");
+    const exportJsonArea = document.getElementById("exportJsonArea");
+    const copyJsonBtn = document.getElementById("copyJsonBtn");
+    const downloadJsonBtn = document.getElementById("downloadJsonBtn");
 
     function showStatus(msg) {
       statusMessage.textContent = msg;
@@ -143,6 +204,32 @@
       return imgPath.startsWith("./") ? imgPath : `./${imgPath.replace(/^\/+/, "")}`;
     }
 
+    function checkNewArrivals(products) {
+      const currentIds = products.map((p, i) => String(p.id || p.name || i));
+      const rawSeen = localStorage.getItem(SEEN_IDS_KEY);
+      if (!rawSeen) {
+        localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(currentIds));
+        return;
+      }
+      let seenIds = [];
+      try {
+        seenIds = JSON.parse(rawSeen);
+      } catch {
+        seenIds = [];
+      }
+      const addedProducts = products.filter((p, i) => !seenIds.includes(String(p.id || p.name || i)));
+      if (addedProducts.length > 0) {
+        const names = addedProducts.map((p) => p.name).filter(Boolean).join("، ");
+        const msg = `وصلت أصناف جديدة: ${names || addedProducts.length + " أصناف"}`;
+        newArrivalText.textContent = msg;
+        newArrivalBanner.style.display = "flex";
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("المميز للدهانات - عدن", { body: msg });
+        }
+      }
+      localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(currentIds));
+    }
+
     async function loadProducts() {
       showStatus("جاري تحميل المنتجات...");
       try {
@@ -156,6 +243,7 @@
         }
         allProducts = data;
         hideStatus();
+        checkNewArrivals(allProducts);
         renderCategories();
         renderProducts();
       } catch (err) {
@@ -187,7 +275,7 @@
       const filtered = allProducts.filter((item) => {
         const matchesCat = selectedCategory === "الكل" || item.category === selectedCategory;
         const specsText = item.specs ? Object.entries(item.specs).map(([k, v]) => `${k} ${v}`).join(" ") : "";
-        const haystack = `${item.name || ""} ${item.category || ""} ${item.description || ""} ${specsText}`.toLowerCase();
+        const haystack = `${item.name || ""} ${item.category || ""} ${item.description || ""} ${item.coverage || ""} ${specsText}`.toLowerCase();
         const matchesSearch = !q || haystack.includes(q);
         return matchesCat && matchesSearch;
       });
@@ -203,7 +291,7 @@
       hideStatus();
 
       filtered.forEach((product, idx) => {
-        const id = product.id || `item-${idx}`;
+        const id = String(product.id || `item-${idx}`);
         const card = document.createElement("article");
         card.className = "product-card";
 
@@ -218,9 +306,14 @@
              </div>`
           : "";
 
-        const priceText = product.price && Number(product.price) > 0
-          ? `${product.price} — ${product.unit || ""}`
-          : (product.unit || "حسب الطلب");
+        const hasVisiblePrice = Boolean(product.showPrice) && Number(product.price) > 0;
+        const priceText = hasVisiblePrice
+          ? `السعر: ${product.price} — ${product.unit || ""}`
+          : `${product.unit || "عبوة"} (السعر حسب الطلب / الكمية)`;
+
+        const quickInquiryText = encodeURIComponent(
+          `مرحباً المميز للدهانات - عدن، أستفسر عن الصنف: ${product.name} (${product.unit || "عبوة"})`
+        );
 
         card.innerHTML = `
           <div class="product-img-wrap">
@@ -230,9 +323,13 @@
             <span class="product-cat">${product.category || "عام"}</span>
             <h3 class="product-title">${product.name || "صنف بدون اسم"}</h3>
             ${product.description ? `<p class="product-desc">${product.description}</p>` : ""}
+            ${product.coverage ? `<div class="product-coverage">التغطية / التخفيف: ${product.coverage}</div>` : ""}
             <div class="product-meta">${priceText}</div>
             ${specsHtml}
-            <button type="button" class="btn btn-add">+ أضف للطلب</button>
+            <div class="card-actions">
+              <button type="button" class="btn btn-add">+ أضف للطلب</button>
+              <a class="btn btn-sub" href="https://wa.me/${WHATSAPP_NUMBER}?text=${quickInquiryText}" target="_blank" rel="noopener">استفسار عن هذا الصنف</a>
+            </div>
           </div>
         `;
 
@@ -263,18 +360,48 @@
 
     function addToCart(id, product) {
       if (!cart[id]) {
-        cart[id] = { product, qty: 0 };
+        cart[id] = { id, product, qty: 0 };
       }
       cart[id].qty += 1;
       renderCart();
     }
 
+    function changeQty(id, delta) {
+      if (!cart[id]) return;
+      cart[id].qty += delta;
+      if (cart[id].qty <= 0) {
+        delete cart[id];
+      }
+      renderCart();
+    }
+
+    function removeItem(id) {
+      delete cart[id];
+      renderCart();
+    }
+
     function renderCart() {
-      const items = Object.values(cart);
-      const totalQty = items.reduce((sum, entry) => sum + entry.qty, 0);
+      const entries = Object.values(cart);
+      const totalQty = entries.reduce((sum, entry) => sum + entry.qty, 0);
       cartSummary.textContent = totalQty === 0
         ? "سلة الطلب فارغة (0 أصناف)"
-        : `سلة الطلب: ${items.length} أنواع — إجمالي الكمية: ${totalQty}`;
+        : `سلة الطلب: ${entries.length} أنواع — إجمالي الكمية: ${totalQty}`;
+
+      cartItemsList.innerHTML = "";
+      entries.forEach(({ id, product, qty }) => {
+        const chip = document.createElement("div");
+        chip.className = "cart-chip";
+        chip.innerHTML = `
+          <span>${product.name} (${qty})</span>
+          <button type="button" class="qty-btn inc">+</button>
+          <button type="button" class="qty-btn dec">-</button>
+          <button type="button" class="qty-btn remove">&times;</button>
+        `;
+        chip.querySelector(".inc").addEventListener("click", () => changeQty(id, 1));
+        chip.querySelector(".dec").addEventListener("click", () => changeQty(id, -1));
+        chip.querySelector(".remove").addEventListener("click", () => removeItem(id));
+        cartItemsList.appendChild(chip);
+      });
     }
 
     clearCartBtn.addEventListener("click", () => {
@@ -283,15 +410,22 @@
     });
 
     sendWhatsappBtn.addEventListener("click", () => {
-      const items = Object.values(cart);
-      if (items.length === 0) {
+      const entries = Object.values(cart);
+      if (entries.length === 0) {
         alert("الرجاء إضافة صنف واحد على الأقل إلى سلة الطلب أولاً.");
         return;
       }
-      const lines = ["مرحباً المميز للدهانات - عدن، أود طلب الأصناف التالية:", ""];
-      items.forEach(({ product, qty }, i) => {
+      const customer = customerNameInput.value.trim();
+      const note = orderNoteInput.value.trim();
+      const lines = ["مرحباً المميز للدهانات - عدن، أود طلب الأصناف التالية:"];
+      if (customer) lines.push(`العميل / المشروع: ${customer}`);
+      lines.push("");
+      entries.forEach(({ product, qty }, i) => {
         lines.push(`${i + 1}. ${product.name} (${product.unit || "عبوة"}) × ${qty}`);
       });
+      if (note) {
+        lines.push("", `ملاحظات: ${note}`);
+      }
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
       window.open(url, "_blank", "noopener");
     });
@@ -299,6 +433,27 @@
     searchInput.addEventListener("input", (e) => {
       searchQuery = e.target.value;
       renderProducts();
+    });
+
+    dismissArrivalBtn.addEventListener("click", () => {
+      newArrivalBanner.style.display = "none";
+    });
+
+    notifyBtn.addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        alert("متصفحك لا يدعم إشعارات النظام؛ سيتم تنبيهك تلقائياً داخل الصفحة عند وصول أصناف جديدة.");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        new Notification("المميز للدهانات - عدن", { body: "إشعارات وصول الأصناف الجديدة مفعّلة." });
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        new Notification("المميز للدهانات - عدن", { body: "تم تفعيل إشعارات الأصناف الجديدة بنجاح." });
+      } else {
+        alert("لم يتم منح إذن الإشعارات، وسيستمر التنبيه داخل الصفحة عند تحديث الأصناف.");
+      }
     });
 
     openAddModalBtn.addEventListener("click", () => {
@@ -317,24 +472,14 @@
 
     addProductForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      const priceVal = Number(document.getElementById("prodPrice").value) || 0;
+      const coverageVal = document.getElementById("prodCoverage").value.trim();
       const newItem = {
         id: `custom-${Date.now()}`,
         name: document.getElementById("prodName").value.trim(),
         category: document.getElementById("prodCategory").value.trim(),
         unit: document.getElementById("prodUnit").value.trim() || "عبوة",
+        price: priceVal,
+        showPrice: document.getElementById("showPriceCheckbox").checked,
+        coverage: coverageVal,
         image: document.getElementById("prodImage").value.trim() || "./images/p2.jpeg",
-        description: document.getElementById("prodDesc").value.trim()
-      };
-      allProducts.unshift(newItem);
-      renderCategories();
-      renderProducts();
-      addProductForm.reset();
-      document.getElementById("prodUnit").value = "عبوة";
-      document.getElementById("prodImage").value = "./images/p2.jpeg";
-      addModalBackdrop.classList.remove("open");
-    });
-
-    loadProducts();
-  </script>
-</body>
-</html>
