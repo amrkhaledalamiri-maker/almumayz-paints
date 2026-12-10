@@ -19,15 +19,16 @@
           <button type="button" class="btn btn-primary" id="openAddModalBtn">+ إضافة صنف</button>
           <button type="button" class="btn btn-outline" id="exportJsonBtn">تصدير JSON</button>
           <button type="button" class="btn btn-outline" id="notifyBtn">إشعارات الأصناف</button>
+          <button type="button" class="btn btn-outline" id="resetCatalogBtn">تحديث القائمة</button>
           <a class="btn btn-outline" href="https://wa.me/967780587679?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%A7%D9%84%D9%85%D9%85%D9%8A%D8%B2%20%D9%84%D9%84%D8%AF%D9%87%D8%A7%D9%86%D8%A7%D8%AA%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B3%D8%B9%D9%8A%D8%B1%D8%A9%20%D9%83%D9%85%D9%8A%D8%A7%D8%AA%20%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20/%20%D9%88%D8%B1%D8%B4%D8%A9" target="_blank" rel="noopener">تسعيرة جملة</a>
         </div>
       </div>
       <div class="hero-note">
-        <span>تشكيلة واسعة من الدهانات الداخلية والخارجية والمواد المساعدة — نوفر لك أفضل الخيارات للمشاريع والورش والأفراد.</span>
+        تشكيلة واسعة من الدهانات الداخلية والخارجية والمواد المساعدة — نوفر لك أفضل الخيارات للمشاريع والورش والأفراد.
       </div>
-      <div class="new-arrival-banner" id="newArrivalBanner">
-        <span id="newArrivalText"></span>
-        <button type="button" class="btn btn-primary" id="dismissArrivalBtn">حسناً</button>
+      <div class="notice-bar" id="noticeBar">
+        <span id="noticeText"></span>
+        <button type="button" class="btn btn-primary" id="dismissNoticeBtn">حسناً</button>
       </div>
     </div>
   </header>
@@ -50,11 +51,11 @@
       <span class="count-badge" id="productsCount">0 أصناف</span>
     </div>
 
-    <div id="statusMessage" class="status-box" style="display: none;"></div>
+    <div id="emptyBox" class="empty-box" style="display: none;"></div>
     <section class="products-grid" id="productsGrid"></section>
   </main>
 
-  <div class="cart-bar" id="cartBar">
+  <div class="cart-bar">
     <div class="container cart-bar-inner">
       <div class="cart-top-row">
         <div class="cart-summary" id="cartSummary">سلة الطلب فارغة (0 أصناف)</div>
@@ -145,7 +146,44 @@
 
   <script>
     const WHATSAPP_NUMBER = "967780587679";
-    const SEEN_IDS_KEY = "almumayz_seen_product_ids_v1";
+    const STORAGE_PRODUCTS_KEY = "almumayz_catalog_products_v2";
+    const SEEN_IDS_KEY = "almumayz_seen_ids_v2";
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: "thinner-hot",
+        name: "تينار حار",
+        category: "مخففات طلاء",
+        price: 0,
+        showPrice: false,
+        unit: "جالون / عبوة",
+        image: "./images/thinner-hot.jpeg",
+        description: "مخفف طلاء عالي الفعالية مناسب لأعمال الدهانات والسمكرة والتنظيف.",
+        coverage: "حسب نسبة التخفيف ونوع الطلاء",
+        specs: {
+          "الاستخدام": "تخفيف الدهانات وتنظيف الأدوات",
+          "النوع": "تينار حار",
+          "ملاحظة التخفيف": "يضاف تدريجياً حسب اللزوجة المطلوبة"
+        }
+      },
+      {
+        id: "p2",
+        name: "دهان زيتي المميز 20 لتر",
+        category: "دهانات زيتية",
+        price: 0,
+        showPrice: false,
+        unit: "عبوة 20 لتر",
+        image: "./images/p2.jpeg",
+        description: "دهان زيتي بلمسة نهائية متينة ولون ثابت للاستخدامات الداخلية والخارجية.",
+        coverage: "تقريباً 8–10 م² / لتر للوجه الواحد حسب نعومة السطح",
+        specs: {
+          "السعة": "20 لتر",
+          "النوع": "دهان زيتي",
+          "مجال الاستخدام": "داخلي وخارجي"
+        }
+      }
+    ];
+
     const FALLBACK_IMAGE = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
         <rect width="400" height="260" fill="#e2e8f0"/>
@@ -162,18 +200,19 @@
     const categoriesContainer = document.getElementById("categoriesContainer");
     const searchInput = document.getElementById("searchInput");
     const productsCount = document.getElementById("productsCount");
-    const statusMessage = document.getElementById("statusMessage");
+    const emptyBox = document.getElementById("emptyBox");
+    const noticeBar = document.getElementById("noticeBar");
+    const noticeText = document.getElementById("noticeText");
+    const dismissNoticeBtn = document.getElementById("dismissNoticeBtn");
+    const resetCatalogBtn = document.getElementById("resetCatalogBtn");
+    const notifyBtn = document.getElementById("notifyBtn");
+
     const cartSummary = document.getElementById("cartSummary");
     const cartItemsList = document.getElementById("cartItemsList");
     const clearCartBtn = document.getElementById("clearCartBtn");
     const sendWhatsappBtn = document.getElementById("sendWhatsappBtn");
     const customerNameInput = document.getElementById("customerNameInput");
     const orderNoteInput = document.getElementById("orderNoteInput");
-
-    const newArrivalBanner = document.getElementById("newArrivalBanner");
-    const newArrivalText = document.getElementById("newArrivalText");
-    const dismissArrivalBtn = document.getElementById("dismissArrivalBtn");
-    const notifyBtn = document.getElementById("notifyBtn");
 
     const addModalBackdrop = document.getElementById("addModalBackdrop");
     const openAddModalBtn = document.getElementById("openAddModalBtn");
@@ -187,13 +226,9 @@
     const copyJsonBtn = document.getElementById("copyJsonBtn");
     const downloadJsonBtn = document.getElementById("downloadJsonBtn");
 
-    function showStatus(msg) {
-      statusMessage.textContent = msg;
-      statusMessage.style.display = "block";
-    }
-
-    function hideStatus() {
-      statusMessage.style.display = "none";
+    function showNotice(msg) {
+      noticeText.textContent = msg;
+      noticeBar.style.display = "flex";
     }
 
     function normalizeImagePath(imgPath) {
@@ -202,6 +237,23 @@
         return imgPath;
       }
       return imgPath.startsWith("./") ? imgPath : `./${imgPath.replace(/^\/+/, "")}`;
+    }
+
+    function saveLocalProducts() {
+      try {
+        localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(allProducts));
+      } catch {}
+    }
+
+    function loadSavedProducts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PRODUCTS_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+      } catch {
+        return null;
+      }
     }
 
     function checkNewArrivals(products) {
@@ -213,16 +265,15 @@
       }
       let seenIds = [];
       try {
-        seenIds = JSON.parse(rawSeen);
+        seenIds = JSON.parse(rawSeen) || [];
       } catch {
         seenIds = [];
       }
-      const addedProducts = products.filter((p, i) => !seenIds.includes(String(p.id || p.name || i)));
-      if (addedProducts.length > 0) {
-        const names = addedProducts.map((p) => p.name).filter(Boolean).join("، ");
-        const msg = `وصلت أصناف جديدة: ${names || addedProducts.length + " أصناف"}`;
-        newArrivalText.textContent = msg;
-        newArrivalBanner.style.display = "flex";
+      const added = products.filter((p, i) => !seenIds.includes(String(p.id || p.name || i)));
+      if (added.length > 0) {
+        const names = added.map((p) => p.name).filter(Boolean).join("، ");
+        const msg = `وصلت أصناف جديدة: ${names || added.length + " أصناف"}`;
+        showNotice(msg);
         if ("Notification" in window && Notification.permission === "granted") {
           new Notification("المميز للدهانات - عدن", { body: msg });
         }
@@ -230,27 +281,33 @@
       localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(currentIds));
     }
 
-    async function loadProducts() {
-      showStatus("جاري تحميل المنتجات...");
+    async function initCatalog(forceRemote = false) {
+      const saved = !forceRemote ? loadSavedProducts() : null;
+      let loadedProducts = null;
+
       try {
         const res = await fetch(`./products.json?v=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) {
-          throw new Error(`تعذر تحميل products.json (الحالة ${res.status})`);
+        if (res.ok) {
+          const remoteData = await res.json();
+          if (Array.isArray(remoteData) && remoteData.length > 0) {
+            loadedProducts = remoteData;
+          }
         }
-        const data = await res.json();
-        if (!Array.isArray(data)) {
-          throw new Error("تنسيق ملف products.json غير صالح");
-        }
-        allProducts = data;
-        hideStatus();
-        checkNewArrivals(allProducts);
-        renderCategories();
-        renderProducts();
-      } catch (err) {
-        console.error(err);
-        productsGrid.innerHTML = "";
-        showStatus(`تعذر عرض المنتجات: ${err.message}`);
+      } catch {}
+
+      if (saved && saved.length > 0) {
+        allProducts = saved;
+      } else if (loadedProducts && loadedProducts.length > 0) {
+        allProducts = loadedProducts;
+        saveLocalProducts();
+      } else {
+        allProducts = [...DEFAULT_PRODUCTS];
+        saveLocalProducts();
       }
+
+      checkNewArrivals(allProducts);
+      renderCategories();
+      renderProducts();
     }
 
     function renderCategories() {
@@ -274,7 +331,9 @@
       const q = searchQuery.trim().toLowerCase();
       const filtered = allProducts.filter((item) => {
         const matchesCat = selectedCategory === "الكل" || item.category === selectedCategory;
-        const specsText = item.specs ? Object.entries(item.specs).map(([k, v]) => `${k} ${v}`).join(" ") : "";
+        const specsText = item.specs && typeof item.specs === "object"
+          ? Object.entries(item.specs).map(([k, v]) => `${k} ${v}`).join(" ")
+          : "";
         const haystack = `${item.name || ""} ${item.category || ""} ${item.description || ""} ${item.coverage || ""} ${specsText}`.toLowerCase();
         const matchesSearch = !q || haystack.includes(q);
         return matchesCat && matchesSearch;
@@ -284,11 +343,12 @@
       productsGrid.innerHTML = "";
 
       if (filtered.length === 0) {
-        showStatus("لا توجد أصناف مطابقة للبحث أو التصنيف المحدد.");
+        emptyBox.textContent = "لا توجد أصناف مطابقة للبحث أو التصنيف المحدد.";
+        emptyBox.style.display = "block";
         return;
       }
 
-      hideStatus();
+      emptyBox.style.display = "none";
 
       filtered.forEach((product, idx) => {
         const id = String(product.id || `item-${idx}`);
@@ -349,11 +409,7 @@
           });
         }
 
-        const addBtn = card.querySelector(".btn-add");
-        addBtn.addEventListener("click", () => {
-          addToCart(id, product);
-        });
-
+        card.querySelector(".btn-add").addEventListener("click", () => addToCart(id, product));
         productsGrid.appendChild(card);
       });
     }
@@ -423,9 +479,7 @@
       entries.forEach(({ product, qty }, i) => {
         lines.push(`${i + 1}. ${product.name} (${product.unit || "عبوة"}) × ${qty}`);
       });
-      if (note) {
-        lines.push("", `ملاحظات: ${note}`);
-      }
+      if (note) lines.push("", `ملاحظات: ${note}`);
       const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
       window.open(url, "_blank", "noopener");
     });
@@ -435,51 +489,11 @@
       renderProducts();
     });
 
-    dismissArrivalBtn.addEventListener("click", () => {
-      newArrivalBanner.style.display = "none";
+    dismissNoticeBtn.addEventListener("click", () => {
+      noticeBar.style.display = "none";
     });
 
-    notifyBtn.addEventListener("click", async () => {
-      if (!("Notification" in window)) {
-        alert("متصفحك لا يدعم إشعارات النظام؛ سيتم تنبيهك تلقائياً داخل الصفحة عند وصول أصناف جديدة.");
-        return;
-      }
-      if (Notification.permission === "granted") {
-        new Notification("المميز للدهانات - عدن", { body: "إشعارات وصول الأصناف الجديدة مفعّلة." });
-        return;
-      }
-      const perm = await Notification.requestPermission();
-      if (perm === "granted") {
-        new Notification("المميز للدهانات - عدن", { body: "تم تفعيل إشعارات الأصناف الجديدة بنجاح." });
-      } else {
-        alert("لم يتم منح إذن الإشعارات، وسيستمر التنبيه داخل الصفحة عند تحديث الأصناف.");
-      }
-    });
-
-    openAddModalBtn.addEventListener("click", () => {
-      addModalBackdrop.classList.add("open");
-    });
-
-    closeAddModalBtn.addEventListener("click", () => {
-      addModalBackdrop.classList.remove("open");
-    });
-
-    addModalBackdrop.addEventListener("click", (e) => {
-      if (e.target === addModalBackdrop) {
-        addModalBackdrop.classList.remove("open");
-      }
-    });
-
-    addProductForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const priceVal = Number(document.getElementById("prodPrice").value) || 0;
-      const coverageVal = document.getElementById("prodCoverage").value.trim();
-      const newItem = {
-        id: `custom-${Date.now()}`,
-        name: document.getElementById("prodName").value.trim(),
-        category: document.getElementById("prodCategory").value.trim(),
-        unit: document.getElementById("prodUnit").value.trim() || "عبوة",
-        price: priceVal,
-        showPrice: document.getElementById("showPriceCheckbox").checked,
-        coverage: coverageVal,
-        image: document.getElementById("prodImage").value.trim() || "./images/p2.jpeg",
+    resetCatalogBtn.addEventListener("click", async () => {
+      localStorage.removeItem(STORAGE_PRODUCTS_KEY);
+      selectedCategory = "الكل";
+      await
